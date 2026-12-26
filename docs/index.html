@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>trial-rescue-doe: First aid for a damaged field trial</title>
+<meta name="description" content="After flood, birds or sprayer: which comparisons are lost, what to sow again and how small a bridging trial can be.">
+<style>
+:root{--bg:#fff;--panel:#f7f7f5;--ink:#191919;--muted:#5f5f5f;--line:#dcdcd8;--grid:#e7e7e7;--s1:#257de0;--s2:#e0601f;--s3:#009e7f;--grey:#9a9a9a;--cell:#ecebe6}
+@media (prefers-color-scheme:dark){:root{--bg:#191919;--panel:#222;--ink:#efefef;--muted:#a8a8a8;--line:#3b3b3b;--grid:#303030;--s1:#4b9cf2;--s2:#e06a2c;--s3:#10a585;--grey:#7d7d7d;--cell:#333}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 Georgia,"Times New Roman",serif}
+main{max-width:960px;margin:0 auto;padding:32px 16px 64px}h1{font-size:1.9rem;line-height:1.25;margin:0 0 .4em}h2{font-size:1.35rem;margin:2.2em 0 .3em;padding-top:.6em;border-top:1px solid var(--line)}
+p{max-width:46em;margin:.5em 0 1em}a{color:var(--s1)}nav{font:14px system-ui,sans-serif;display:flex;flex-wrap:wrap;gap:6px 18px;margin:1em 0}
+.demo{font:14px/1.45 system-ui,sans-serif;background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:14px;margin-bottom:14px}
+.c{display:flex;flex-wrap:wrap;gap:12px 20px;align-items:end;margin-bottom:10px}
+label{display:flex;flex-direction:column;gap:2px;color:var(--muted);flex:1 1 150px;max-width:230px}
+output{color:var(--ink);font-variant-numeric:tabular-nums}input[type=range]{width:100%;min-height:28px;accent-color:var(--s1)}
+select,button{font:inherit;font-size:15px;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:4px;padding:8px 12px;min-height:42px}button{cursor:pointer}button:hover{border-color:var(--s1)}
+:focus-visible{outline:2px solid var(--s1);outline-offset:2px}
+svg{display:block;width:100%;height:auto;touch-action:pan-y}svg text{font:12px system-ui,sans-serif;fill:var(--muted)}svg text.i{fill:var(--ink)}svg text.m{text-anchor:middle;dominant-baseline:central}
+.stats{display:flex;flex-wrap:wrap;gap:6px 28px;margin:10px 0}.stats b{display:block;font-size:1.25rem;font-weight:600;font-variant-numeric:tabular-nums}.stats span{color:var(--muted);font-size:13px}
+.key{display:flex;flex-wrap:wrap;gap:4px 18px;font-size:13px;color:var(--muted);margin:4px 0}.key i{display:inline-block;width:18px;height:3px;margin-right:6px;vertical-align:middle}.key i.b{height:12px;width:12px;border-radius:2px}
+.note{color:var(--muted);font-size:13px;margin:.6em 0 0;max-width:none}.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:14px 24px}.two h3{font-size:14px;margin:0 0 6px;font-weight:600}
+.wrap{position:relative}.tip{position:absolute;pointer-events:none;background:var(--bg);border:1px solid var(--line);border-radius:4px;padding:4px 8px;font-size:12px;color:var(--ink);white-space:nowrap;display:none}
+table{border-collapse:collapse;font:14px system-ui,sans-serif}td,th{border-bottom:1px solid var(--line);padding:5px 14px 5px 0;text-align:right;font-variant-numeric:tabular-nums}th{color:var(--muted);font-weight:500}td:first-child,th:first-child{text-align:left}
+</style>
+</head>
+<body><main>
+<h1>First aid for a damaged field trial</h1>
+<p>A sprayer drove through, a corner was flooded, birds found the seed. Which comparisons can still be made, and what is the cheapest repair? Damage the trial below and see.</p>
+<nav><a href="#lose">Damage a trial</a><a href="#fix">Repair it</a><a href="https://github.com/lunganlungpg/trial-rescue-doe/blob/main/docs/methods.md">Maths</a><a href="https://github.com/lunganlungpg/trial-rescue-doe">Code</a></nav>
+<section id="lose"><h2>1. What is lost?</h2>
+<p>Each row is a replicate, gaps separate the blocks, numbers are varieties. Click plots to destroy or restore them. Varieties with the same colour can still be compared with each other within blocks. With two colours, no comparison between the groups is left.</p>
+<div class="demo"><div class="c"><label>Trial<select id="des"><option value="15,3,3">15 varieties, 3 replicates in blocks of 3</option><option value="24,3,4">24 varieties, 3 replicates in blocks of 4</option><option value="8,4,8">8 varieties, 4 complete blocks</option></select></label>
+<label>Share of plots lost <output id="sh-o"></output><input id="sh" type="range" min="0" max="50" step="5" value="30"></label>
+<button id="strip">Sprayer strip</button><button id="patch">Flooded patch</button><button id="scat">Scattered</button></div>
+<div id="map" style="overflow-x:auto"></div><div id="st"></div><p class="note" id="say" aria-live="polite"></p></div></section>
+
+<section id="fix"><h2>2. What is the best repair?</h2>
+<p>You can sow lost plots again, if it is early enough, and you are free to change the varieties. Or you can add a small extra block elsewhere. The page searches for the best choice of both. Framed plots in the map above are the ones to sow again.</p>
+<div class="demo"><div class="c"><label>Plots you can sow again <output id="rs-o"></output><input id="rs" type="range" min="0" max="10" value="4"></label><label>Plots in a new block <output id="nb-o"></output><input id="nb" type="range" min="2" max="8" value="4"></label></div>
+<div id="cmp"></div><p class="note" id="how" aria-live="polite"></p></div></section>
+</main>
+<script>
+/* small helpers: matrices, random numbers, charts */
+const $=id=>document.getElementById(id),val=id=>+$(id).value,out=(id,t)=>{$(id+'-o').textContent=t};
+const fmt=(x,d=2)=>Number.isFinite(x)?x.toLocaleString('en-US',{minimumFractionDigits:d,maximumFractionDigits:d}).replace('-','−'):'–';
+const rng=s=>()=>{s|=0;s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
+const gauss=u=>Math.sqrt(-2*Math.log(1-u()))*Math.cos(2*Math.PI*u());
+const shuffle=(a,u)=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(u()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+const range=n=>Array.from({length:n},(_,i)=>i),zeros=(n,m)=>range(n).map(()=>new Array(m).fill(0));
+const T=A=>A[0].map((_,j)=>A.map(r=>r[j]));
+const mul=(A,B)=>{const m=B[0].length;return A.map(r=>{const o=new Array(m).fill(0);r.forEach((a,k)=>{if(a)for(let j=0;j<m;j++)o[j]+=a*B[k][j]});return o})};
+function inv(A){const n=A.length,M=A.map((r,i)=>[...r,...range(n).map(j=>+(i===j))]);for(let c=0;c<n;c++){let p=c;for(let r=c+1;r<n;r++)if(Math.abs(M[r][c])>Math.abs(M[p][c]))p=r;if(Math.abs(M[p][c])<1e-12)return null;[M[c],M[p]]=[M[p],M[c]];const d=M[c][c];for(let j=c;j<2*n;j++)M[c][j]/=d;for(let r=0;r<n;r++)if(r!==c&&M[r][c]){const f=M[r][c];for(let j=c;j<2*n;j++)M[r][j]-=f*M[c][j]}}return M.map(r=>r.slice(n))}
+const trace=A=>A.reduce((s,r,i)=>s+r[i],0);
+function ticks(a,b,n=5){const r=(b-a)/n,p=10**Math.floor(Math.log10(r)),s=[1,2,5,10].find(k=>k*p>=r*.999)*p,o=[];for(let t=Math.ceil(a/s-1e-9)*s;t<=b+s*1e-9;t+=s)o.push(+t.toPrecision(12));return o}
+const short=t=>Math.abs(t)>=1e5?t.toLocaleString('en-US',{notation:'compact'}):(''+(+t.toPrecision(6))).replace('-','−');
+/* line and point chart: {x:[a,b], y:[a,b], xl, yl, h, series:[{name,color,pts,dash,dots,area}], marks:[{x|y,label}], fx, fy} */
+function chart(id,o){const el=$(id),W=Math.max(320,Math.min(900,el.clientWidth||640)),H=o.h||270,L=58,R=16,TT=26,B=42,X=v=>L+(v-o.x[0])/(o.x[1]-o.x[0])*(W-L-R),Y=v=>H-B-(v-o.y[0])/(o.y[1]-o.y[0])*(H-B-TT),cl=v=>Math.max(o.y[0],Math.min(o.y[1],v));
+const fx=o.fx||short,fy=o.fy||short;let s='';
+for(const t of(o.yt||ticks(...o.y)))s+=`<line x1="${L}" x2="${W-R}" y1="${Y(t)}" y2="${Y(t)}" stroke="var(--grid)"/><text x="${L-8}" y="${Y(t)+4}" text-anchor="end">${fy(t)}</text>`;
+for(const t of(o.xt||ticks(...o.x,W<500?4:7)))s+=`<text x="${X(t)}" y="${H-B+18}" text-anchor="middle">${fx(t)}</text>`;
+s+=`<line x1="${L}" x2="${W-R}" y1="${H-B}" y2="${H-B}" stroke="var(--grey)"/><text x="${(L+W-R)/2}" y="${H-6}" text-anchor="middle">${o.xl||''}</text><text x="${L-46}" y="14">${o.yl||''}</text>`;
+for(const m of o.marks||[]){if('x' in m&&m.x>=o.x[0]&&m.x<=o.x[1]){const e=X(m.x)>W*.7;s+=`<line x1="${X(m.x)}" x2="${X(m.x)}" y1="${TT}" y2="${H-B}" stroke="var(--grey)" stroke-dasharray="3 3"/><text class="i" x="${X(m.x)+(e?-5:5)}" y="${TT+10}" text-anchor="${e?'end':'start'}">${m.label||''}</text>`}
+if('y' in m&&m.y>=o.y[0]&&m.y<=o.y[1])s+=`<line x1="${L}" x2="${W-R}" y1="${Y(m.y)}" y2="${Y(m.y)}" stroke="var(--grey)" stroke-dasharray="3 3"/><text class="i" x="${W-R}" y="${Y(m.y)-5}" text-anchor="end">${m.label||''}</text>`}
+for(const q of o.series){const p=q.pts.filter(a=>Number.isFinite(a[1]));if(q.dots)for(const a of p)s+=`<circle cx="${X(a[0]).toFixed(1)}" cy="${Y(cl(a[1])).toFixed(1)}" r="${q.r||4}" fill="${q.color}" stroke="var(--panel)" stroke-width="1.5"${a[2]?`><title>${a[2]}</title></circle>`:'/>'}`;
+if(!q.dots||q.line)s+=`<path d="${p.map((a,i)=>(i?'L':'M')+X(a[0]).toFixed(1)+' '+Y(cl(a[1])).toFixed(1)).join('')}" fill="none" stroke="${q.color}" stroke-width="2"${q.dash?' stroke-dasharray="6 4"':''}/>`}
+el.className='wrap';el.innerHTML=`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${o.alt||o.yl||''}">${s}<line class="h" y1="${TT}" y2="${H-B}" stroke="var(--grey)" visibility="hidden"/></svg><div class="tip"></div>`;
+const L0=o.series.filter(q=>!q.dots||q.line);if(!L0.length)return;const v=el.firstChild,h=v.querySelector('.h'),tip=el.lastChild;
+v.onpointermove=e=>{const b=v.getBoundingClientRect(),x=o.x[0]+((e.clientX-b.left)*W/b.width-L)/(W-L-R)*(o.x[1]-o.x[0]);if(x<o.x[0]||x>o.x[1]){v.onpointerleave();return}const nr=q=>q.pts.reduce((a,c)=>Math.abs(c[0]-x)<Math.abs(a[0]-x)?c:a),a=nr(L0[0]);h.setAttribute('x1',X(a[0]));h.setAttribute('x2',X(a[0]));h.setAttribute('visibility','visible');tip.innerHTML=(o.xn||'')+' '+fx(a[0])+L0.map(q=>`<br>${q.name}: ${(o.ft||fy)(nr(q)[1])}`).join('');tip.style.display='block';const px=X(a[0])*b.width/W;tip.style.left=Math.max(0,Math.min(b.width-tip.offsetWidth,px+10))+'px';tip.style.top='26px'};
+v.onpointerleave=()=>{h.setAttribute('visibility','hidden');tip.style.display='none'}}
+const key=(id,k)=>{$(id).className='key';$(id).innerHTML=k.map(([c,t,b])=>`<span><i${b?' class="b"':''} style="background:${c}"></i>${t}</span>`).join('')};
+const stats=(id,s)=>{$(id).className='stats';$(id).innerHTML=s.map(([v,t])=>`<div><b>${v}</b><span>${t}</span></div>`).join('')};
+/* field map: cell(r,c) gives null or {t:text, a:strength 0..1, color, b:border, title} */
+function field(id,R,C,cell,click,max=460){const w=44,el=$(id);let s='';for(let r=0;r<R;r++)for(let c=0;c<C;c++){const q=cell(r,c);const at=`x="${c*w+1.5}" y="${r*w+1.5}" width="${w-3}" height="${w-3}" rx="3"`;
+if(!q){s+=`<g data-r="${r}" data-c="${c}"><rect ${at} fill="transparent" stroke="var(--line)" stroke-dasharray="3 3"/></g>`;continue}
+s+=`<g data-r="${r}" data-c="${c}"><rect ${at} fill="var(--cell)"/>${q.a?`<rect ${at} fill="${q.color||'var(--s1)'}" opacity="${Math.min(1,q.a).toFixed(3)}"/>`:''}${q.b?`<rect ${at} fill="none" stroke="${q.b}" stroke-width="3"/>`:''}<text class="m i" x="${c*w+w/2}" y="${r*w+w/2}" style="font-size:${(''+(q.t??'')).length>2?12:15}px${q.ink?';fill:'+q.ink:''}">${q.t??''}</text>${q.title?`<title>${q.title}</title>`:''}</g>`}
+el.innerHTML=`<svg viewBox="0 0 ${C*w} ${R*w}" style="max-width:${Math.min(max,C*w)}px${click?';cursor:pointer':''}" role="img" aria-label="Field layout">${s}</svg>`;if(click)el.firstChild.onclick=e=>{const g=e.target.closest('g');if(g)click(+g.dataset.r,+g.dataset.c)}}
+let bars=(id,rows,o={})=>{const el=$(id),W=Math.max(320,Math.min(900,el.clientWidth||640)),h=30,L=o.left||150,R=64,m=o.max||Math.max(...rows.map(r=>r[1]).filter(Number.isFinite)),H=rows.length*h+6;el.innerHTML=`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${o.alt||'Bar chart'}">`+rows.map(([n,v,c],i)=>{const b=Number.isFinite(v)?Math.max(0,Math.min(1,v/m))*(W-L-R):0,rx=o.ref!=null?o.ref/m*(W-L-R):-1,tx=rx>=b-1&&rx<b+44?rx+6:b+6;return`<text class="i" x="${L-8}" y="${i*h+20}" text-anchor="end">${n}</text><rect x="${L}" y="${i*h+7}" width="${b.toFixed(1)}" height="18" rx="3" fill="${c||'var(--s1)'}"><title>${n}: ${(o.f||fmt)(v)}</title></rect><text class="i" x="${L+tx}" y="${i*h+20}">${(o.f||fmt)(v)}</text>`}).join('')+(o.ref!=null?`<line x1="${L+o.ref/m*(W-L-R)}" x2="${L+o.ref/m*(W-L-R)}" y1="2" y2="${H-2}" stroke="var(--ink)" stroke-dasharray="3 3"/>`:'')+'</svg>'};
+const live=(ids,f)=>{ids.forEach(i=>$(i).oninput=f);window.addEventListener('resize',f);f()};
+const COL=['--s1','--s2','--s3'],E=1e-5;let D,dead=new Set(),new_={},seed=2,mode='strip';
+function design(){const[v,r,k]=$('des').value.split(',').map(Number),u=rng(11),M=zeros(v,v);let best=null;/* few repeated pairs: best of many random resolvable layouts, improved by exchanges */
+const L=range(r).map(()=>shuffle(range(v),u)),s=v/k,each=(g,x)=>g.forEach(a=>g.forEach(b=>{if(a!==b)M[a][b]+=x}));L.forEach(R=>range(s).forEach(b=>each(R.slice(b*k,b*k+k),1)));
+for(let t=0;t<(s>1?6000:0);t++){const R=L[Math.floor(u()*r)],i=Math.floor(u()*v),j=Math.floor(u()*v),a=Math.floor(i/k),b=Math.floor(j/k);if(a===b)continue;const x=R[i],y=R[j],A=R.slice(a*k,a*k+k).filter(q=>q!==x),B=R.slice(b*k,b*k+k).filter(q=>q!==y);let g=0;A.forEach(q=>g+=2*M[y][q]-2*M[x][q]+2);B.forEach(q=>g+=2*M[x][q]-2*M[y][q]+2);if(g<0||(g===0&&u()<.2)){A.forEach(q=>{M[x][q]--;M[q][x]--;M[y][q]++;M[q][y]++});B.forEach(q=>{M[y][q]--;M[q][y]--;M[x][q]++;M[q][x]++});R[i]=y;R[j]=x}}
+D={v,r,k,s,t:L.flat(),b:range(v*r).map(i=>Math.floor(i/k))}}
+/* information matrix of the living plots; t may contain new varieties */
+function info(t,alive){const N=zeros(D.r*D.s,D.v);t.forEach((a,i)=>{if(alive(i))N[D.b[i]][a]++});return[N,sumC(N)]}
+function sumC(N){const v=D.v,C=zeros(v,v);for(const n of N){const s=n.reduce((a,b)=>a+b,0);if(!s)continue;for(let a=0;a<v;a++)if(n[a]){C[a][a]+=n[a];for(let b=0;b<v;b++)C[a][b]-=n[a]*n[b]/s}}return C}
+const add=(A,B)=>A.map((r,i)=>r.map((x,j)=>x+B[i][j])),ridge=C=>inv(C.map((r,i)=>r.map((x,j)=>x+(i===j?E:0))));
+function groups(C){const v=D.v,g=new Array(v).fill(-1);let k=0;for(let s=0;s<v;s++)if(g[s]<0){const q=[s];g[s]=k;while(q.length){const a=q.pop();for(let b=0;b<v;b++)if(g[b]<0&&Math.abs(C[a][b])>1e-9){g[b]=k;q.push(b)}}k++}return g}
+function judge(C){const G=ridge(C),g=groups(C);let lost=0,s=0,n=0,w=[0,0,0];for(let a=0;a<D.v;a++)for(let b=a+1;b<D.v;b++){if(g[a]!==g[b]){lost++;continue}const x=G[a][a]+G[b][b]-2*G[a][b];s+=x;n++;if(x>w[2])w=[a,b,x]}return{g,k:Math.max(...g)+1,lost,pairs:D.v*(D.v-1)/2,mean:s/n,worst:w,G}}
+/* gain of one more plot of variety a in a block with counts n: a rank-one update */
+function gain(G,n,a){const v=D.v,s=n.reduce((x,y)=>x+y,0);if(!s)return 0;const d=n.map((x,j)=>(j===a)-x/s),w=s/(s+1);let q=0,z=0,h=0;for(let i=0;i<v;i++){let t=0;const r=G[i];for(let j=0;j<v;j++)t+=r[j]*d[j];q+=t*t;z+=t;h+=t*d[i]}return w*(v*q-z*z)/(1+w*h)}
+function resow(count){const alive=i=>!dead.has(i),free=[...dead],t=D.t.slice(),ch={};let[N]=info(t,alive);const step=()=>{const G=ridge(sumC(N));let b=[0,null,null];for(const q of new Set(free.filter(i=>!(i in ch)).map(i=>D.b[i])))for(let a=0;a<D.v;a++){const x=gain(G,N[q],a);if(x>b[0]*(1+1e-9))b=[x,q,a]}if(b[1]===null)return false;const i=free.find(i=>!(i in ch)&&D.b[i]===b[1]);ch[i]=b[2];N[b[1]][b[2]]++;return true};
+for(let c=0;c<count;c++)if(!step())break;const total=()=>{const G=ridge(sumC(N));return D.v*trace(G)-G.flat().reduce((a,b)=>a+b,0)};let val=total();for(let z=0;z<2;z++)for(const i of Object.keys(ch)){const a=ch[i],q=D.b[i];delete ch[i];N[q][a]--;const had={...ch};if(step()){const x=total();if(x<val*(1-1e-9))val=x;else{const j=Object.keys(ch).find(j=>!(j in had));N[D.b[j]][ch[j]]--;delete ch[j];ch[i]=a;N[q][a]++}}else{ch[i]=a;N[q][a]++}}return[ch,N]}
+function bridge(C,size){const n=new Array(D.v).fill(0),out=[],one=m=>{const s=m.reduce((a,b)=>a+b,0);return m.map((x,i)=>m.map((y,j)=>(i===j?x:0)-(s?x*y/s:0)))},val=m=>{const G=ridge(add(C,one(m)));return D.v*trace(G)-G.flat().reduce((a,b)=>a+b,0)};
+const G=ridge(C);let b=[0,0,1];for(let i=0;i<D.v;i++)for(let j=i+1;j<D.v;j++){const m=n.map((_,q)=>+(q===i)),x=gain(G,m,j);if(x>b[0])b=[x,i,j]}n[b[1]]++;n[b[2]]++;const grow=()=>{const G=ridge(add(C,one(n)));let q=[-1,0];for(let a=0;a<D.v;a++){const x=gain(G,n,a);if(x>q[0])q=[x,a]}n[q[1]]++;return q[1]};for(let c=2;c<size;c++)grow();let v=val(n);for(let z=0;z<2;z++)for(let a=0;a<D.v;a++)if(n[a]){n[a]--;const c=grow(),x=val(n);if(x<v*(1-1e-9))v=x;else{n[c]--;n[a]++}}return[n,add(C,one(n))]}
+function hit(){const n=D.t.length,u=rng(seed),c=Math.round(val('sh')/100*n),R=i=>Math.floor(i/D.v),K=i=>i%D.v;let sc;if(mode==='strip'){const q=Math.floor(u()*D.v);sc=range(n).map(i=>Math.abs(K(i)-q)+.5*u())}else if(mode==='patch'){const z=Math.floor(u()*n);sc=range(n).map(i=>Math.hypot((R(i)-R(z))/Math.max(1,D.r-1),(K(i)-K(z))/(D.v-1))+1e-6*u())}else sc=range(n).map(()=>u());dead=new Set(range(n).sort((a,b)=>sc[a]-sc[b]).slice(0,c));show()}
+function show(){out('sh',val('sh')+'%');out('rs',val('rs'));out('nb',val('nb'));const alive=i=>!dead.has(i),C0=info(D.t,()=>true)[1],[,C]=info(D.t,alive),P=judge(C0),J=judge(C),eff=x=>x.lost?0:P.mean/x.mean,n=D.t.length;
+const[ch,N]=dead.size?resow(Math.min(val('rs'),dead.size)):[{},null],A=N?judge(sumC(N)):J,[nb,CB]=bridge(C,val('nb')),B=judge(CB);
+/* map */const w=40,gapw=10,big={},cnt=range(J.k).map(q=>J.g.filter(x=>x===q).length),ord=range(J.k).sort((a,b)=>cnt[b]-cnt[a]);ord.forEach((q,i)=>big[q]=i);let s='';const W=D.v*w+(D.s-1)*gapw;for(let i=0;i<n;i++){const r=Math.floor(i/D.v),c=i%D.v,x=c*w+Math.floor(c/D.k)*gapw,y=r*(w+8),a=D.t[i],gr=big[J.g[a]],nw=i in ch;s+=`<g data-i="${i}" style="cursor:pointer"><rect x="${x+1.5}" y="${y+1.5}" width="${w-3}" height="${w-3}" rx="3" fill="${dead.has(i)?'transparent':gr<3?`var(${COL[gr]})`:'var(--grey)'}" ${dead.has(i)?'':'fill-opacity=".45"'} stroke="${nw?'var(--ink)':dead.has(i)?'var(--line)':'none'}" stroke-width="${nw?2.5:1}" ${dead.has(i)&&!nw?'stroke-dasharray="3 3"':''}/><text class="m${dead.has(i)&&!nw?'':' i'}" x="${x+w/2}" y="${y+w/2}" style="font-size:14px${nw?';font-weight:700':''}" ${dead.has(i)&&!nw?'opacity=".55"':''}>${(nw?ch[i]:a)+1}</text></g>`}
+$('map').innerHTML=`<svg viewBox="0 0 ${W} ${D.r*(w+8)}" style="min-width:${Math.min(W,560)}px;max-width:${W}px" role="img" aria-label="Field map">${s}</svg>`;$('map').firstChild.onclick=e=>{const g=e.target.closest('g');if(g){const i=+g.dataset.i;dead.has(i)?dead.delete(i):dead.add(i);show()}};
+const rk=J.k-1,df=n-dead.size-new Set(range(n).filter(alive).map(i=>D.b[i])).size-(D.v-J.k);stats('st',[[`${fmt(100*dead.size/n,0)}%`,'of the plots are lost'],[`${J.lost} of ${J.pairs}`,'comparisons are lost'],[J.lost?'–':`${fmt(100*eff(J),0)}%`,'of the planned precision is left'],[df,'error degrees of freedom']]);
+const gone=range(D.v).filter(a=>!D.t.some((x,i)=>x===a&&alive(i))).map(a=>a+1);$('say').textContent=(rk?`The varieties fall into ${J.k} groups. `:'All comparisons can still be made. ')+(gone.length?`Without any plot: ${gone.join(', ')}. `:'')+(J.worst[2]>1.5*P.mean?`The weakest remaining comparison is ${J.worst[0]+1} with ${J.worst[1]+1}: ${fmt(J.worst[2]/P.mean,1)} times the planned variance.`:'');
+/* repairs */bars('cmp',[['nothing done',100*eff(J),'var(--grey)'],[`${Object.keys(ch).length} plots sown again`,100*eff(A)],[`one new block of ${val('nb')}`,100*eff(B),'var(--s3)']],{left:170,max:100,f:x=>x>0?fmt(x,0)+'%':'comparisons lost',alt:'Precision after each repair'});
+const names=nb.flatMap((x,a)=>range(x).map(()=>a+1));$('how').textContent=`Average precision, relative to the intact trial. ${Object.keys(ch).length?'Sow again: '+Object.keys(ch).map(i=>`variety ${ch[i]+1} in replicate ${Math.floor(i/D.v)+1}, plot ${i%D.v+1}`).join('; ')+'. ':''}New block: varieties ${names.join(', ')}.${B.lost?` It leaves ${B.lost} comparisons open.`:''}${A.lost&&dead.size?` Sowing again leaves ${A.lost} comparisons open.`:''}`}
+for(const[b,m]of[['strip','strip'],['patch','patch'],['scat','scattered']])$(b).onclick=()=>{mode=m;seed++;hit()};$('des').oninput=()=>{design();hit()};$('sh').oninput=hit;$('rs').oninput=show;$('nb').oninput=show;design();hit();
+</script>
+</body>
+</html>
