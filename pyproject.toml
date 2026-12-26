@@ -1,0 +1,35 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "trial-rescue-doe"
+version = "0.1.0"
+description = "First aid for a damaged field trial"
+readme = "README.md"
+requires-python = ">=3.12"
+authors = [{ name = "Lunganlung P. G." }]
+license = "MIT"
+keywords = ["field trials", "missing plots", "connected design", "augmentation", "optimal design", "incomplete blocks"]
+dependencies = ["numpy>=2.0"]
+
+[project.optional-dependencies]
+dev = ["pytest>=8", "ruff==0.17.8", "matplotlib>=3.9"]
+
+[project.urls]
+Homepage = "https://lunganlungpg.github.io/trial-rescue-doe/"
+Source = "https://github.com/lunganlungpg/trial-rescue-doe"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+
+[tool.ruff]
+line-length = 100
+extend-exclude = ["results", "*.md"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP", "NPY"]
+ignore = ["B905", "E501", "E741"]
