@@ -11,7 +11,7 @@ import numpy as np
 
 @dataclass(frozen=True)
 class Trial:
-    """treatment, block: one entry for each plot. alive: 1 for an intact plot, 0 for a lost one.
+    """treatment, block: one entry for each plot, labels can be text or numbers. alive: 1 for an intact plot, 0 for a lost one.
 
     A value between 0 and 1 is a damaged plot of which this share can still be measured.
     row, column: position in the field (optional, only used for losses in patches).
@@ -28,15 +28,18 @@ class Trial:
     names: tuple[str, ...] = field(default=())
 
     def __post_init__(self):
-        names, t = np.unique(np.asarray(self.treatment).astype(str), return_inverse=True)
-        if np.asarray(self.treatment).dtype.kind in "iu":  # keep the numbering
-            t = np.asarray(self.treatment)
-            names = np.array([str(i) for i in range(t.max() + 1)])
+        t = np.asarray(self.treatment)
+        if self.names:  # already coded: positions in `names`
+            names = self.names
+            if t.dtype.kind not in "iu" or t.min() < 0 or t.max() >= len(names):
+                raise ValueError("with names, treatments are numbers from 0 to len(names) - 1")
+        else:  # numbers are labels, too: entries 101 to 120 are 20 treatments
+            names, t = np.unique(t if t.dtype.kind in "iu" else t.astype(str), return_inverse=True)
         b = np.unique(self.block, return_inverse=True)[1]
         put = lambda k, v: object.__setattr__(self, k, v)  # noqa: E731
         put("treatment", t.astype(int))
         put("block", b.astype(int))
-        put("names", self.names or tuple(str(x) for x in names))
+        put("names", tuple(str(x) for x in names))
         a = np.ones(len(t)) if self.alive is None else np.asarray(self.alive, float)
         if a.shape != t.shape or np.any((a < 0) | (a > 1)):
             raise ValueError("alive needs one value between 0 and 1 for each plot")
@@ -59,16 +62,37 @@ class Trial:
         return replace(self, alive=None)
 
 
+def _share(text: str, line: int) -> float:
+    """Which part of a plot is still there."""
+    word = {"yes": 1.0, "y": 1.0, "true": 1.0, "no": 0.0, "n": 0.0, "false": 0.0}
+    t = text.lower()
+    try:
+        return word[t] if t in word else float(t[:-1]) / 100 if t.endswith("%") else float(t)
+    except ValueError:
+        raise ValueError(
+            f"line {line}: 'alive' needs 0, 1, yes, no or a share, not {text!r}"
+        ) from None
+
+
 def read_csv(path: str | Path, ratio: float = float("inf")) -> Trial:
-    """Columns treatment and block; optional: alive (1, 0 or a share), row, column."""
+    """Columns treatment and block; optional: alive (1, 0, yes, no or a share), row, column.
+
+    Capital letters in the header do not matter. A share can be written as 0.4 or 40%.
+    """
     with open(path, newline="", encoding="utf-8-sig") as f:
-        rows = list(csv.DictReader(f))
+        rows = [{(k or "").strip().lower(): (v or "").strip() for k, v in r.items() if k is not None}
+                for r in csv.DictReader(f)]  # fmt: skip
+    for k in ("treatment", "block"):
+        if not rows or k not in rows[0]:
+            raise ValueError(f"{path} needs a line for each plot and a column '{k}'")
+        if gap := [i for i, r in enumerate(rows, 2) if not r[k]]:
+            raise ValueError(f"{path}, line {gap[0]}: '{k}' is empty")
     col = lambda k: np.array([r[k] for r in rows])  # noqa: E731
     has = lambda k: k in rows[0]  # noqa: E731
     return Trial(
         col("treatment"),
         col("block"),
-        col("alive").astype(float) if has("alive") else None,
+        np.array([_share(r["alive"], i) for i, r in enumerate(rows, 2)]) if has("alive") else None,
         col("row").astype(int) if has("row") else None,
         col("column").astype(int) if has("column") else None,
         ratio,

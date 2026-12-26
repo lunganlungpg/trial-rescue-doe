@@ -155,3 +155,32 @@ def test_csv_and_bad_input(tmp_path):
         R.Trial(np.array([0, 1]), np.array([0, 0]), np.array([1, 2]))
     with pytest.raises(ValueError, match="only lost plots"):
         R.resow(t, 1, [0])
+
+
+@pytest.mark.parametrize("labels", [[1, 2, 3], [101, 102, 103], ["1", "2", "3"], [7, 20, 3]])
+def test_numbers_are_labels(labels):
+    """Entries 1 to 3 used to bring in a treatment 0 that had "lost" all its plots."""
+    t = R.Trial(labels * 3, np.repeat([10, 20, 30], 3))
+    d = R.diagnose(t)
+    assert t.v == 3 and d.pairs == 3 and d.connected and not d.gone
+    assert t.names == tuple(str(x) for x in sorted(labels))
+    after = R.diagnose(t.lose([0, 3, 6]))  # the first label is lost everywhere
+    assert after.gone == (str(labels[0]),) and after.pairs == 3
+    with pytest.raises(ValueError, match="with names"):
+        R.Trial([1, 2, 3], [0, 0, 0], names=("a", "b", "c"))
+
+
+def test_tables_as_people_write_them(tmp_path):
+    f = tmp_path / "trial.csv"
+    f.write_text("Treatment,Block,Alive\nA,1,yes\nB,1,NO\nA,2,40%\nB,2,1\n", encoding="utf-8-sig")
+    t = R.read_csv(f)
+    assert t.alive.tolist() == [1, 0, 0.4, 1] and t.names == ("A", "B")
+    f.write_text("treatment,block,alive\nA,1,1\nB,1,maybe\n")
+    with pytest.raises(ValueError, match="line 3: 'alive'"):
+        R.read_csv(f)
+    f.write_text("treatment,block\nA,1\n,1\n")
+    with pytest.raises(ValueError, match="line 3: 'treatment' is empty"):
+        R.read_csv(f)
+    f.write_text("variety,block\nA,1\n")
+    with pytest.raises(ValueError, match="column 'treatment'"):
+        R.read_csv(f)
